@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lista Nascita</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Nunito', sans-serif; background-color: #faf8f5; }
+  </style>
+</head>
+<body class="text-stone-700 antialiased">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-b from-emerald-50 to-[#faf8f5] border-b border-emerald-100/60">
+    <div class="max-w-5xl mx-auto px-4 py-10 text-center relative">
+      <button onclick="openAddModal()" class="absolute right-4 top-4 text-xs bg-white/80 hover:bg-white text-stone-500 border border-stone-200 px-3 py-1.5 rounded-full shadow-sm transition">
+        + Aggiungi regalo
+      </button>
+      <span class="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-3">
+        Benvenuto al mondo
+      </span>
+      <h1 class="text-3xl md:text-4xl font-extrabold text-stone-800 mb-2">La nostra Lista Nascita</h1>
+      <p class="text-stone-500 max-w-xl mx-auto text-sm md:text-base">
+        Se vuoi farci un pensiero, puoi scegliere un regalo qui sotto, acquistarlo dove preferisci e segnarlo come acquistato lasciandoci un messaggio!
+      </p>
+
+      <!-- Contatore & Filtri -->
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-2">
+        <button onclick="setFilter('all')" id="btn-all" class="filter-btn bg-stone-800 text-white px-4 py-1.5 rounded-full text-sm font-semibold transition">Tutti</button>
+        <button onclick="setFilter('available')" id="btn-available" class="filter-btn bg-white text-stone-600 border border-stone-200 px-4 py-1.5 rounded-full text-sm font-semibold transition">Disponibili</button>
+        <button onclick="setFilter('purchased')" id="btn-purchased" class="filter-btn bg-white text-stone-600 border border-stone-200 px-4 py-1.5 rounded-full text-sm font-semibold transition">Già acquistati</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Griglia Prodotti -->
+  <main class="max-w-5xl mx-auto px-4 py-8">
+    <div id="loader" class="text-center py-16 text-stone-400 font-semibold">
+      Caricamento lista nascita in corso...
+    </div>
+    <div id="grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 hidden"></div>
+  </main>
+
+  <!-- Modal: Segna come Acquistato -->
+  <div id="purchaseModal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <h2 class="text-xl font-bold text-stone-800 mb-1">Conferma regalo</h2>
+      <p id="modalProductTitle" class="text-sm text-stone-500 mb-4 line-clamp-2"></p>
+
+      <input type="hidden" id="modalProductId" />
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Il tuo nome *</label>
+          <input type="text" id="buyerName" placeholder="Es. Zia Giulia e Marco" class="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Messaggio per il bebè (opzionale)</label>
+          <textarea id="buyerMessage" rows="3" placeholder="Scrivi un pensiero o un augurio..." class="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500"></textarea>
+        </div>
+      </div>
+
+      <div class="mt-6 flex justify-end gap-2">
+        <button onclick="closePurchaseModal()" class="px-4 py-2 text-sm font-semibold text-stone-500 hover:text-stone-700">Annulla</button>
+        <button onclick="submitPurchase()" id="confirmPurchaseBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-xl text-sm font-bold shadow-sm transition">
+          Segna come acquistato
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Aggiungi Regalo (Genitori) -->
+  <div id="addModal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <h2 class="text-xl font-bold text-stone-800 mb-4">Aggiungi un regalo</h2>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Link al prodotto</label>
+          <div class="flex gap-2">
+            <input type="url" id="newLink" placeholder="https://..." class="flex-1 border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+            <button onclick="fetchMetadata()" id="scrapeBtn" class="bg-stone-800 hover:bg-stone-700 text-white px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap">
+              Auto-compila
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Nome prodotto *</label>
+          <input type="text" id="newTitle" placeholder="Es. Passeggino leggero" class="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Prezzo</label>
+            <input type="text" id="newPrice" placeholder="Es. 89,00 €" class="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-stone-500 mb-1">PIN Genitori *</label>
+            <input type="password" id="adminPin" placeholder="****" class="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-stone-500 mb-1">URL Immagine</label>
+          <input type="url" id="newImage" placeholder="https://..." class="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <div class="mt-6 flex justify-end gap-2">
+        <button onclick="closeAddModal()" class="px-4 py-2 text-sm font-semibold text-stone-500">Annulla</button>
+        <button onclick="submitNewItem()" id="saveItemBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-xl text-sm font-bold">
+          Salva nella lista
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyq1tYPmLDKXset6EDuQTWl5VHKElaPczefyhW6FF66TZd2FLM_LhocK5dcr5zjk45I/exec';
+    let allItems = [];
+    let currentFilter = 'all';
+
+    async function loadItems() {
+      try {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+        allItems = data.items || [];
+        document.getElementById('loader').classList.add('hidden');
+        document.getElementById('grid').classList.remove('hidden');
+        renderItems();
+      } catch (e) {
+        document.getElementById('loader').innerText = 'Errore nel caricamento dei dati. Controlla l\'URL dello script.';
+      }
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.className = 'filter-btn bg-white text-stone-600 border border-stone-200 px-4 py-1.5 rounded-full text-sm font-semibold transition';
+      });
+      document.getElementById('btn-' + filter).className = 'filter-btn bg-stone-800 text-white px-4 py-1.5 rounded-full text-sm font-semibold transition';
+      renderItems();
+    }
+
+    function renderItems() {
+      const grid = document.getElementById('grid');
+      const filtered = allItems.filter(item => {
+        if (currentFilter === 'available') return !item.acquistato;
+        if (currentFilter === 'purchased') return item.acquistato;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<p class="col-span-full text-center text-stone-400 py-10">Nessun regalo in questa sezione.</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const imgFallback = 'https://placehold.co/400x300/f5f5f4/a8a29e?text=Regalo+Beb%C3%A8';
+        return `
+          <div class="bg-white rounded-2xl border ${item.acquistato ? 'border-emerald-300 bg-emerald-50/20' : 'border-stone-200/80'} overflow-hidden shadow-xs flex flex-col justify-between transition">
+            <div>
+              <!-- Immagine + Badge Spunta Verde -->
+              <div class="relative h-52 bg-white flex items-center justify-center p-4 border-b border-stone-100">
+                <img src="${item.immagine || imgFallback}" onerror="this.src='${imgFallback}'" alt="${escapeHtml(item.titolo)}" class="max-h-full max-w-full object-contain ${item.acquistato ? 'opacity-75' : ''}" />
+                ${item.acquistato ? `
+                  <div class="absolute top-3 right-3 bg-emerald-600 text-white text-xs font-extrabold px-3 py-1.5 rounded-full shadow-md flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+                    Acquistato
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- Dettagli -->
+              <div class="p-5">
+                <div class="flex justify-between items-start gap-2 mb-2">
+                  <h3 class="font-bold text-stone-800 text-base leading-snug">${escapeHtml(item.titolo)}</h3>
+                  ${item.prezzo ? `<span class="text-sm font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-lg whitespace-nowrap">${escapeHtml(item.prezzo)}</span>` : ''}
+                </div>
+
+                ${item.acquistato ? `
+                  <div class="mt-3 bg-emerald-50/80 border border-emerald-200/80 rounded-xl p-3 text-xs">
+                    <p class="font-bold text-emerald-900">Regalato da ${escapeHtml(item.acquirente)}</p>
+                    ${item.messaggio ? `<p class="text-emerald-800 italic mt-1">"${escapeHtml(item.messaggio)}"</p>` : ''}
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Azioni -->
+            <div class="px-5 pb-5 pt-1 flex gap-2">
+              ${item.link ? `
+                <a href="${item.link}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center border border-stone-300 hover:bg-stone-50 text-stone-700 font-bold text-xs py-2.5 rounded-xl transition">
+                  Vedi prodotto ↗
+                </a>
+              ` : ''}
+              ${!item.acquistato ? `
+                <button onclick="openPurchaseModal('${item.id}', '${escapeHtml(item.titolo).replace(/'/g, "\\'")}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 rounded-xl shadow-xs transition">
+                  L'ho acquistato!
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- Logica Acquisto ---
+    function openPurchaseModal(id, title) {
+      document.getElementById('modalProductId').value = id;
+      document.getElementById('modalProductTitle').innerText = title;
+      document.getElementById('buyerName').value = '';
+      document.getElementById('buyerMessage').value = '';
+      document.getElementById('purchaseModal').classList.replace('hidden', 'flex');
+    }
+    function closePurchaseModal() {
+      document.getElementById('purchaseModal').classList.replace('flex', 'hidden');
+    }
+
+    async function submitPurchase() {
+      const id = document.getElementById('modalProductId').value;
+      const acquirente = document.getElementById('buyerName').value.trim();
+      const messaggio = document.getElementById('buyerMessage').value.trim();
+
+      if (!acquirente) {
+        alert('Per favore inserisci il tuo nome!');
+        return;
+      }
+
+      const btn = document.getElementById('confirmPurchaseBtn');
+      btn.disabled = true;
+      btn.innerText = 'Salvataggio...';
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'purchase', id, acquirente, messaggio })
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          closePurchaseModal();
+          await loadItems();
+        } else {
+          alert(data.message || 'Errore durante il salvataggio');
+        }
+      } catch (e) {
+        alert('Errore di connessione.');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Segna come acquistato';
+      }
+    }
+
+    // --- Logica Aggiunta Regalo (Genitori) ---
+    function openAddModal() {
+      document.getElementById('addModal').classList.replace('hidden', 'flex');
+    }
+    function closeAddModal() {
+      document.getElementById('addModal').classList.replace('flex', 'hidden');
+    }
+
+    async function fetchMetadata() {
+      const url = document.getElementById('newLink').value.trim();
+      if (!url) return alert('Incolla prima un link!');
+
+      const btn = document.getElementById('scrapeBtn');
+      btn.disabled = true;
+      btn.innerText = 'Lettura...';
+
+      try {
+        const res = await fetch(`${API_URL}?action=scrape&url=${encodeURIComponent(url)}`);
+        const data = await res.json();
+        if (data.status === 'ok') {
+          if (data.titolo) document.getElementById('newTitle').value = data.titolo;
+          if (data.prezzo) document.getElementById('newPrice').value = data.prezzo;
+          if (data.immagine) document.getElementById('newImage').value = data.immagine;
+        } else {
+          alert('Impossibile leggere i dati automaticamente da questo sito: compilali pure a mano.');
+        }
+      } catch (e) {
+        alert('Errore durante il recupero dei dati dal link.');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Auto-compila';
+      }
+    }
+
+    async function submitNewItem() {
+      const titolo = document.getElementById('newTitle').value.trim();
+      const prezzo = document.getElementById('newPrice').value.trim();
+      const immagine = document.getElementById('newImage').value.trim();
+      const link = document.getElementById('newLink').value.trim();
+      const pin = document.getElementById('adminPin').value.trim();
+
+      if (!titolo || !pin) return alert('Inserisci almeno il nome del prodotto e il PIN!');
+
+      const btn = document.getElementById('saveItemBtn');
+      btn.disabled = true;
+      btn.innerText = 'Salvataggio...';
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'add', titolo, prezzo, immagine, link, pin })
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          closeAddModal();
+          ['newTitle', 'newPrice', 'newImage', 'newLink'].forEach(id => document.getElementById(id).value = '');
+          await loadItems();
+        } else {
+          alert(data.message || 'Errore');
+        }
+      } catch (e) {
+        alert('Errore di connessione.');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Salva nella lista';
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    loadItems();
+  </script>
+</body>
+</html>
