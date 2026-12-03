@@ -15,7 +15,7 @@
   <!-- Header -->
   <header class="bg-gradient-to-b from-emerald-50 to-[#faf8f5] border-b border-emerald-100/60">
     <div class="max-w-5xl mx-auto px-4 py-10 text-center relative">
-      <button onclick="openAddModal()" class="absolute right-4 top-4 text-xs bg-white/80 hover:bg-white text-stone-500 border border-stone-200 px-3 py-1.5 rounded-full shadow-sm transition">
+      <button onclick="openAddModal()" class="absolute right-4 top-4 text-xs bg-white/80 hover:bg-white text-stone-600 border border-stone-200 px-3 py-1.5 rounded-full shadow-sm transition font-semibold">
         + Aggiungi regalo
       </button>
       <span class="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-3">
@@ -26,7 +26,7 @@
         Se vuoi farci un pensiero, puoi scegliere un regalo qui sotto, acquistarlo dove preferisci e segnarlo come acquistato lasciandoci un messaggio!
       </p>
 
-      <!-- Contatore & Filtri -->
+      <!-- Filtri -->
       <div class="mt-6 flex flex-wrap items-center justify-center gap-2">
         <button onclick="setFilter('all')" id="btn-all" class="filter-btn bg-stone-800 text-white px-4 py-1.5 rounded-full text-sm font-semibold transition">Tutti</button>
         <button onclick="setFilter('available')" id="btn-available" class="filter-btn bg-white text-stone-600 border border-stone-200 px-4 py-1.5 rounded-full text-sm font-semibold transition">Disponibili</button>
@@ -44,7 +44,7 @@
   </main>
 
   <!-- Modal: Segna come Acquistato -->
-  <div id="purchaseModal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+  <div id="purchaseModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
       <h2 class="text-xl font-bold text-stone-800 mb-1">Conferma regalo</h2>
       <p id="modalProductTitle" class="text-sm text-stone-500 mb-4 line-clamp-2"></p>
@@ -71,40 +71,46 @@
   </div>
 
   <!-- Modal: Aggiungi Regalo (Genitori) -->
-  <div id="addModal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+  <div id="addModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl max-h-[90vh] overflow-y-auto">
       <h2 class="text-xl font-bold text-stone-800 mb-4">Aggiungi un regalo</h2>
 
       <div class="space-y-3">
         <div>
-          <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Link al prodotto</label>
+          <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Incolla il link al prodotto</label>
           <div class="flex gap-2">
-            <input type="url" id="newLink" placeholder="https://..." class="flex-1 border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+            <input type="url" id="newLink" onpaste="handleLinkPaste()" onchange="fetchMetadata()" placeholder="https://www.amazon.it/..." class="flex-1 border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
             <button onclick="fetchMetadata()" id="scrapeBtn" class="bg-stone-800 hover:bg-stone-700 text-white px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap">
-              Auto-compila
+              Aggiorna
             </button>
           </div>
+          <p id="scrapeStatus" class="text-xs mt-1.5 text-stone-400 hidden"></p>
+        </div>
+
+        <!-- Anteprima immagine recuperata -->
+        <div id="imagePreviewBox" class="hidden bg-stone-50 border border-stone-200 rounded-xl p-3 flex items-center justify-center">
+          <img id="imagePreview" src="" alt="Anteprima" class="max-h-36 object-contain rounded" />
         </div>
 
         <div>
           <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Nome prodotto *</label>
-          <input type="text" id="newTitle" placeholder="Es. Passeggino leggero" class="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm" />
+          <input type="text" id="newTitle" placeholder="Verrà compilato dal link..." class="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Prezzo</label>
-            <input type="text" id="newPrice" placeholder="Es. 89,00 €" class="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm" />
+            <input type="text" id="newPrice" placeholder="Es. 89,00 €" class="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
           </div>
           <div>
             <label class="block text-xs font-bold uppercase text-stone-500 mb-1">PIN Genitori *</label>
-            <input type="password" id="adminPin" placeholder="****" class="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm" />
+            <input type="password" id="adminPin" placeholder="****" class="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
           </div>
         </div>
 
         <div>
           <label class="block text-xs font-bold uppercase text-stone-500 mb-1">URL Immagine</label>
-          <input type="url" id="newImage" placeholder="https://..." class="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm" />
+          <input type="url" id="newImage" oninput="updatePreview(this.value)" placeholder="https://..." class="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
         </div>
       </div>
 
@@ -121,6 +127,7 @@
     const API_URL = 'https://script.google.com/macros/s/AKfycbyq1tYPmLDKXset6EDuQTWl5VHKElaPczefyhW6FF66TZd2FLM_LhocK5dcr5zjk45I/exec';
     let allItems = [];
     let currentFilter = 'all';
+    let lastScrapedUrl = '';
 
     async function loadItems() {
       try {
@@ -160,9 +167,8 @@
       grid.innerHTML = filtered.map(item => {
         const imgFallback = 'https://placehold.co/400x300/f5f5f4/a8a29e?text=Regalo+Beb%C3%A8';
         return `
-          <div class="bg-white rounded-2xl border ${item.acquistato ? 'border-emerald-300 bg-emerald-50/20' : 'border-stone-200/80'} overflow-hidden shadow-xs flex flex-col justify-between transition">
+          <div class="bg-white rounded-2xl border ${item.acquistato ? 'border-emerald-300 bg-emerald-50/20' : 'border-stone-200/80'} overflow-hidden shadow-sm flex flex-col justify-between transition">
             <div>
-              <!-- Immagine + Badge Spunta Verde -->
               <div class="relative h-52 bg-white flex items-center justify-center p-4 border-b border-stone-100">
                 <img src="${item.immagine || imgFallback}" onerror="this.src='${imgFallback}'" alt="${escapeHtml(item.titolo)}" class="max-h-full max-w-full object-contain ${item.acquistato ? 'opacity-75' : ''}" />
                 ${item.acquistato ? `
@@ -173,7 +179,6 @@
                 ` : ''}
               </div>
 
-              <!-- Dettagli -->
               <div class="p-5">
                 <div class="flex justify-between items-start gap-2 mb-2">
                   <h3 class="font-bold text-stone-800 text-base leading-snug">${escapeHtml(item.titolo)}</h3>
@@ -189,7 +194,6 @@
               </div>
             </div>
 
-            <!-- Azioni -->
             <div class="px-5 pb-5 pt-1 flex gap-2">
               ${item.link ? `
                 <a href="${item.link}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center border border-stone-300 hover:bg-stone-50 text-stone-700 font-bold text-xs py-2.5 rounded-xl transition">
@@ -197,7 +201,7 @@
                 </a>
               ` : ''}
               ${!item.acquistato ? `
-                <button onclick="openPurchaseModal('${item.id}', '${escapeHtml(item.titolo).replace(/'/g, "\\'")}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 rounded-xl shadow-xs transition">
+                <button onclick="openPurchaseModal('${item.id}', '${escapeHtml(item.titolo).replace(/'/g, "\\'")}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 rounded-xl shadow-sm transition">
                   L'ho acquistato!
                 </button>
               ` : ''}
@@ -254,37 +258,102 @@
       }
     }
 
-    // --- Logica Aggiunta Regalo (Genitori) ---
+    // --- Logica Aggiunta Regalo con Estrazione Automatica ---
     function openAddModal() {
+      lastScrapedUrl = '';
+      document.getElementById('scrapeStatus').classList.add('hidden');
+      document.getElementById('imagePreviewBox').classList.add('hidden');
       document.getElementById('addModal').classList.replace('hidden', 'flex');
     }
     function closeAddModal() {
       document.getElementById('addModal').classList.replace('flex', 'hidden');
     }
 
-    async function fetchMetadata() {
+    function handleLinkPaste() {
+      setTimeout(() => fetchMetadata(true), 100);
+    }
+
+    function updatePreview(url) {
+      const box = document.getElementById('imagePreviewBox');
+      const img = document.getElementById('imagePreview');
+      if (url && url.startsWith('http')) {
+        img.src = url;
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function extractPriceFromText(text) {
+      if (!text) return '';
+      const match = text.match(/(?:€|EUR)\s?([0-9]{1,4}(?:[.,][0-9]{2})?)|([0-9]{1,4}(?:[.,][0-9]{2})?)\s?(?:€|EUR)/i);
+      if (match) {
+        const num = match[1] || match[2];
+        return num + ' €';
+      }
+      return '';
+    }
+
+    async function fetchMetadata(isAuto = false) {
       const url = document.getElementById('newLink').value.trim();
-      if (!url) return alert('Incolla prima un link!');
+      if (!url || !url.startsWith('http')) return;
+      if (isAuto && url === lastScrapedUrl) return;
+      lastScrapedUrl = url;
 
       const btn = document.getElementById('scrapeBtn');
+      const status = document.getElementById('scrapeStatus');
       btn.disabled = true;
       btn.innerText = 'Lettura...';
+      status.classList.remove('hidden');
+      status.className = 'text-xs mt-1.5 text-emerald-600 font-semibold';
+      status.innerText = 'Recupero foto, titolo e prezzo dal sito in corso...';
 
       try {
-        const res = await fetch(`${API_URL}?action=scrape&url=${encodeURIComponent(url)}`);
-        const data = await res.json();
-        if (data.status === 'ok') {
-          if (data.titolo) document.getElementById('newTitle').value = data.titolo;
-          if (data.prezzo) document.getElementById('newPrice').value = data.prezzo;
-          if (data.immagine) document.getElementById('newImage').value = data.immagine;
+        // Esegue in parallelo Microlink (browser reale) e Apps Script (JSON-LD e-commerce)
+        const [microlinkRes, gasRes] = await Promise.allSettled([
+          fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`).then(r => r.json()),
+          fetch(`${API_URL}?action=scrape&url=${encodeURIComponent(url)}`).then(r => r.json())
+        ]);
+
+        let titolo = '';
+        let immagine = '';
+        let prezzo = '';
+
+        if (microlinkRes.status === 'fulfilled' && microlinkRes.value.status === 'success') {
+          const d = microlinkRes.value.data || {};
+          if (d.title) titolo = d.title;
+          if (d.image && d.image.url) immagine = d.image.url;
+          if (d.description) prezzo = extractPriceFromText(d.description) || extractPriceFromText(d.title);
+        }
+
+        if (gasRes.status === 'fulfilled' && gasRes.value.status === 'ok') {
+          const g = gasRes.value;
+          if (!titolo && g.titolo) titolo = g.titolo;
+          if (!immagine && g.immagine) immagine = g.immagine;
+          if (g.prezzo) prezzo = g.prezzo;
+        }
+
+        if (titolo) document.getElementById('newTitle').value = titolo;
+        if (prezzo) document.getElementById('newPrice').value = prezzo;
+        if (immagine) {
+          document.getElementById('newImage').value = immagine;
+          updatePreview(immagine);
+        }
+
+        if (titolo || immagine || prezzo) {
+          status.innerText = prezzo
+            ? 'Informazioni recuperate dal sito!'
+            : 'Foto e titolo recuperati! Se manca il prezzo puoi scriverlo a mano.';
         } else {
-          alert('Impossibile leggere i dati automaticamente da questo sito: compilali pure a mano.');
+          status.className = 'text-xs mt-1.5 text-amber-600 font-semibold';
+          status.innerText = 'Questo sito blocca la lettura automatica: compila i campi qui sotto.';
         }
       } catch (e) {
-        alert('Errore durante il recupero dei dati dal link.');
+        status.className = 'text-xs mt-1.5 text-amber-600 font-semibold';
+        status.innerText = 'Impossibile leggere il link automaticamente: compila i campi a mano.';
       } finally {
         btn.disabled = false;
-        btn.innerText = 'Auto-compila';
+        btn.innerText = 'Aggiorna';
       }
     }
 
@@ -311,6 +380,7 @@
         if (data.status === 'ok') {
           closeAddModal();
           ['newTitle', 'newPrice', 'newImage', 'newLink'].forEach(id => document.getElementById(id).value = '');
+          document.getElementById('imagePreviewBox').classList.add('hidden');
           await loadItems();
         } else {
           alert(data.message || 'Errore');
